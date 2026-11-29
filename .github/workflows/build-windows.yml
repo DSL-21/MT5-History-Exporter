@@ -51,6 +51,7 @@ jobs:
           path: |
             dist/MT5_History_Exporter.exe
             dist/MT5_History_Exporter.exe.sha256
+            mt5_history_exporter.py
           if-no-files-found: error
 
       - name: Publish GitHub Release
