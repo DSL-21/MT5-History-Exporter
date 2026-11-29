@@ -1286,7 +1286,7 @@ class App:
             preview = ", ".join(str(day) for day in empty_tick_chunks[:5])
             suffix = "…" if len(empty_tick_chunks) > 5 else ""
             warnings.append(
-                f"no ticks were returned in {len(empty_tick_chunks)} requested day(s) "
+                f"no ticks were returned on {len(empty_tick_chunks)} requested day(s) "
                 f"({preview}{suffix}); weekends, market closures, and missing history can all cause this"
             )
 
