@@ -3,6 +3,8 @@ name: Build Windows executable
 on:
   push:
     branches: [main]
+    tags:
+      - "v*"
     paths:
       - "**.py"
       - "**.spec"
@@ -11,12 +13,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
