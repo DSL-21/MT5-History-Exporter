@@ -48,12 +48,15 @@ jobs:
           $testLog = Join-Path $env:TEMP "MT5_History_Exporter_self_test.log"
           Remove-Item $testLog -ErrorAction SilentlyContinue
           & ".\\dist\\MT5_History_Exporter.exe" --self-test
-          if ($LASTEXITCODE -ne 0) {
-            if (Test-Path $testLog) {
-              Write-Host (Get-Content -Raw $testLog)
-            }
-            throw "Packaged executable failed its NumPy/MetaTrader5 smoke test (exit code $LASTEXITCODE)."
+          if (-not (Test-Path $testLog)) {
+            throw "The packaged executable did not write a self-test result; it may have failed before Python startup."
           }
+          $result = Get-Content -Raw $testLog
+          if (-not $result.StartsWith("OK:")) {
+            Write-Host $result
+            throw "Packaged executable failed its NumPy/MetaTrader5 smoke test."
+          }
+          Write-Host $result
 
       - name: Create SHA-256 checksum
         shell: pwsh

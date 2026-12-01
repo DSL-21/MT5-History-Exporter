@@ -1309,19 +1309,23 @@ def runtime_self_test():
     probe = np.asarray((1, 2, 3), dtype=np.int64)
     if int(probe.sum()) != 6:
         raise RuntimeError("NumPy runtime self-test returned an unexpected result.")
+    return str(np.__version__)
 
 
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
+        log_path = Path(os.environ.get("TEMP", str(Path.home()))) / (
+            "MT5_History_Exporter_self_test.log"
+        )
         try:
-            runtime_self_test()
+            numpy_version = runtime_self_test()
+            log_path.write_text(
+                f"OK: NumPy {numpy_version}; MetaTrader5 import OK\n", encoding="utf-8"
+            )
         except Exception as exc:
             try:
-                log_path = Path(os.environ.get("TEMP", str(Path.home()))) / (
-                    "MT5_History_Exporter_self_test.log"
-                )
                 log_path.write_text(
-                    f"{type(exc).__name__}: {exc}\\n", encoding="utf-8"
+                    f"ERROR: {type(exc).__name__}: {exc}\n", encoding="utf-8"
                 )
             except OSError:
                 pass
