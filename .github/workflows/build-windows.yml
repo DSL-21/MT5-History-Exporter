@@ -42,21 +42,20 @@ jobs:
       - name: Build standalone executable
         run: pyinstaller --clean --noconfirm MT5_History_Exporter.spec
 
+      - name: Build console smoke-test executable
+        shell: pwsh
+        run: |
+          $env:MT5_EXPORTER_SMOKE_TEST = "1"
+          pyinstaller --clean --noconfirm MT5_History_Exporter.spec
+          Remove-Item Env:MT5_EXPORTER_SMOKE_TEST
+
       - name: Smoke-test packaged executable
         shell: pwsh
         run: |
-          $testLog = Join-Path $env:TEMP "MT5_History_Exporter_self_test.log"
-          Remove-Item $testLog -ErrorAction SilentlyContinue
-          & ".\\dist\\MT5_History_Exporter.exe" --self-test
-          if (-not (Test-Path $testLog)) {
-            throw "The packaged executable did not write a self-test result; it may have failed before Python startup."
+          & ".\dist\MT5_History_Exporter_SmokeTest.exe" --self-test
+          if ($LASTEXITCODE -ne 0) {
+            throw "Packaged NumPy/MetaTrader5 smoke test failed (exit code $LASTEXITCODE)."
           }
-          $result = Get-Content -Raw $testLog
-          if (-not $result.StartsWith("OK:")) {
-            Write-Host $result
-            throw "Packaged executable failed its NumPy/MetaTrader5 smoke test."
-          }
-          Write-Host $result
 
       - name: Create SHA-256 checksum
         shell: pwsh

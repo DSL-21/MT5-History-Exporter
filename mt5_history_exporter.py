@@ -1314,22 +1314,14 @@ def runtime_self_test():
 
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
-        log_path = Path(os.environ.get("TEMP", str(Path.home()))) / (
-            "MT5_History_Exporter_self_test.log"
-        )
         try:
             numpy_version = runtime_self_test()
-            log_path.write_text(
-                f"OK: NumPy {numpy_version}; MetaTrader5 import OK\n", encoding="utf-8"
-            )
         except Exception as exc:
-            try:
-                log_path.write_text(
-                    f"ERROR: {type(exc).__name__}: {exc}\n", encoding="utf-8"
-                )
-            except OSError:
-                pass
+            if sys.stderr is not None:
+                print(f"Runtime self-test failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             raise SystemExit(1) from exc
+        if sys.stdout is not None:
+            print(f"Runtime self-test passed: NumPy {numpy_version}; MetaTrader5 import OK")
         raise SystemExit(0)
 
     root = tk.Tk()
