@@ -35,8 +35,25 @@ jobs:
       - name: Verify Python source syntax
         run: python -m py_compile mt5_history_exporter.py
 
+      - name: Verify native dependency compatibility
+        run: |
+          python -c "import numpy as np; import MetaTrader5 as mt5; values = np.asarray([1, 2, 3], dtype=np.int64); assert int(values.sum()) == 6; print(f'NumPy {np.__version__}; MetaTrader5 import OK')"
+
       - name: Build standalone executable
         run: pyinstaller --clean --noconfirm MT5_History_Exporter.spec
+
+      - name: Smoke-test packaged executable
+        shell: pwsh
+        run: |
+          $testLog = Join-Path $env:TEMP "MT5_History_Exporter_self_test.log"
+          Remove-Item $testLog -ErrorAction SilentlyContinue
+          & ".\\dist\\MT5_History_Exporter.exe" --self-test
+          if ($LASTEXITCODE -ne 0) {
+            if (Test-Path $testLog) {
+              Write-Host (Get-Content -Raw $testLog)
+            }
+            throw "Packaged executable failed its NumPy/MetaTrader5 smoke test (exit code $LASTEXITCODE)."
+          }
 
       - name: Create SHA-256 checksum
         shell: pwsh
@@ -53,13 +70,32 @@ jobs:
             dist/MT5_History_Exporter.exe.sha256
           if-no-files-found: error
 
+      - name: Resolve release tag
+        id: release_tag
+        if: (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release MT5 History Exporter ')) || startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          EVENT_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_TYPE -eq "tag") {
+            $tag = $env:REF_NAME
+          } else {
+            $tag = $env:EVENT_COMMIT_MESSAGE -replace '^Release MT5 History Exporter\\s+', ''
+          }
+          if ($tag -notmatch '^v\\d+\\.\\d+\\.\\d+) {
+            throw "Release commit must end with a semantic version such as v1.0.1. Received: $tag"
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
       - name: Publish GitHub Release
-        if: (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MT5 History Exporter v1.0.0') || startsWith(github.ref, 'refs/tags/v')
+        if: (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release MT5 History Exporter ')) || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          tag_name: ${{ steps.release_tag.outputs.tag }}
           target_commitish: main
-          name: MT5 History Exporter ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          name: MT5 History Exporter ${{ steps.release_tag.outputs.tag }}
           generate_release_notes: true
           files: |
             dist/MT5_History_Exporter.exe

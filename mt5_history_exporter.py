@@ -1301,7 +1301,33 @@ class App:
         self.q.put(("done", report))
 
 
+def runtime_self_test():
+    """Check that the bundled NumPy runtime and MetaTrader5 extension can load."""
+    import numpy as np
+    import MetaTrader5 as mt5
+
+    probe = np.asarray((1, 2, 3), dtype=np.int64)
+    if int(probe.sum()) != 6:
+        raise RuntimeError("NumPy runtime self-test returned an unexpected result.")
+
+
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        try:
+            runtime_self_test()
+        except Exception as exc:
+            try:
+                log_path = Path(os.environ.get("TEMP", str(Path.home()))) / (
+                    "MT5_History_Exporter_self_test.log"
+                )
+                log_path.write_text(
+                    f"{type(exc).__name__}: {exc}\\n", encoding="utf-8"
+                )
+            except OSError:
+                pass
+            raise SystemExit(1) from exc
+        raise SystemExit(0)
+
     root = tk.Tk()
     app = App(root)
     root.mainloop()
