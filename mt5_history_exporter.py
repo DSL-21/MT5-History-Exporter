@@ -36,6 +36,14 @@ MONTHS_EN = [
 ]
 WEEKDAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
+def resource_path(relative_path):
+    """Resolve assets from the source tree or a PyInstaller one-file bundle."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base_path = Path(sys._MEIPASS)
+    else:
+        base_path = Path(__file__).resolve().parent
+    return base_path / relative_path
+
 
 class ExportCancelled(Exception):
     """Raised when the user requests a safe cancellation between MT5 requests."""
@@ -178,6 +186,11 @@ class App:
     def __init__(self, root):
         self.r = root
         self.r.title("MT5 History Exporter")
+        try:
+            self.r.iconbitmap(str(resource_path("assets/mt5_history_exporter.ico")))
+        except (OSError, tk.TclError):
+            # The .ico is primarily a Windows asset; keep other Tk platforms usable.
+            pass
         # Start within the available desktop rather than forcing the window
         # under the taskbar on smaller laptops or remote-desktop sessions.
         screen_w = max(800, self.r.winfo_screenwidth())
