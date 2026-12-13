@@ -32,6 +32,10 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pyinstaller==6.19.0
 
+      - name: Generate valid Windows application icon
+        shell: pwsh
+        run: .\assets\generate_icon.ps1
+
       - name: Verify Python source syntax
         run: python -m py_compile mt5_history_exporter.py
 
